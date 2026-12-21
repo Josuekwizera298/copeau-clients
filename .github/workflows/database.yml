@@ -1,0 +1,25 @@
+# Rebuilds the database from supabase/migrations/, loads supabase/seed.sql,
+# then runs the pack's tests and checks. Needs no secret.
+name: database
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Like a hosted Supabase project: new tables get no rights for the API's roles until a
+      # grant gives them (otherwise the local database would grant them automatically).
+      SUPABASE_API_AUTO_EXPOSE_NEW_TABLES: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - run: supabase db start
+      - run: supabase test db
+      - run: bash scripts/check-queries.sh
+      - run: python3 scripts/check-keys.py
